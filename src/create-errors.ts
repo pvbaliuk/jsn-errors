@@ -113,6 +113,15 @@ export function createErrors(RootError: AnyRootErrorInstance) {
                     ? `${this.context.entity} not found: ${this.context.field}${this.context.value ? ' = ' + JSON.stringify(this.context.value) : ''}`
                     : `${this.context.entity} not found`;
             }
+        },
+        CancelledError: class CancelledError extends RootError<{reason?: string;}>{
+            public static override errorName = 'CancelledError';
+
+            public override getMessage(): string {
+                return this.context.reason
+                    ? `Operation cancelled: ${this.context.reason}`
+                    : `Operation cancelled`;
+            }
         }
     };
 }
