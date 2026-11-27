@@ -94,3 +94,15 @@ from error `context` - no need to format it yourself.
 It is compatible with issues produced by common schema libraries (e.g. zod), so they can be passed as is.
 
 `TimeoutError`, `RateLimitError` and `ExternalServiceError` are retryable by default (`isRetryable: true`).
+
+`CancelledError.fromAbortSignal(signal, params?)` creates an error from an aborted `AbortSignal`: `signal.reason`
+becomes the `cause`, and its text (a string reason, or an error message other than the generic `AbortError` one)
+becomes `context.reason`:
+
+```typescript
+const controller = new AbortController();
+controller.abort('user closed the dialog');
+
+throw MyErrors.CancelledError.fromAbortSignal(controller.signal);
+// message: "Operation cancelled: user closed the dialog"
+```

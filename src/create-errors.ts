@@ -1,5 +1,5 @@
-import {type AnyRootErrorInstance} from './root-error';
-import {formatValue} from './utils';
+import {type AnyRootErrorInstance, type ErrorParams} from './root-error';
+import {abortReasonToString, formatValue} from './utils';
 
 export type ValidationIssue = {
     path: PropertyKey[];
@@ -159,6 +159,22 @@ export function createErrors(RootError: AnyRootErrorInstance) {
             }
         },
         CancelledError: class CancelledError extends RootError.named('CancelledError')<{reason?: string}> {
+            /**
+             * Creates an error from an aborted `AbortSignal`. `signal.reason` becomes the `cause`, and its text (a
+             * string reason or an error message, except the generic `AbortError` one) becomes `context.reason`
+             */
+            public static fromAbortSignal<R>(
+                this: new (params?: ErrorParams<{reason?: string}>) => R,
+                signal: {readonly reason?: unknown},
+                params: Omit<ErrorParams<{reason?: string}>, 'cause'> = {}
+            ): R {
+                return new this({
+                    ...params,
+                    context: {reason: abortReasonToString(signal.reason), ...params.context},
+                    cause: signal.reason,
+                });
+            }
+
             public override getMessage(): string {
                 return this.context.reason ? `Operation cancelled: ${this.context.reason}` : `Operation cancelled`;
             }
