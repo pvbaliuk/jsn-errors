@@ -1,6 +1,6 @@
 {
   "name": "@jsnw/errors",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed, structured error classes for TypeScript with contextual metadata",
   "keywords": [
     "error",
