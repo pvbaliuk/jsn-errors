@@ -57,6 +57,7 @@ export const AllMyErrors = {
 | `ForbiddenError`                 | The caller is authenticated but not allowed to perform the action   | `{ action?: string; resource?: string; }`                             |
 | `ConflictError`                  | The operation conflicts with existing state (e.g. a duplicate)      | `{ entity: string; field?: string; value?: unknown; }`                |
 | `NotFoundError`                  | An entity could not be found (optionally by a specific field/value) | `{ entity: string; field?: string; value?: unknown; }`                |
+| `CancelledError`                 | An operation was cancelled (e.g. aborted by the caller)             | `{ reason?: string; }`                                                |
 
 Each of these implements `getMessage()`, so `err.message` is already a readable string built
 from error `context` - no need to format it yourself 

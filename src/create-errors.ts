@@ -1,5 +1,19 @@
 import {type AnyRootErrorInstance} from './root-error';
 
+/**
+ * Formats an arbitrary value for an error message. Never throws (unlike `JSON.stringify` on bigint / circular values)
+ */
+function formatValue(value: unknown): string {
+    if(typeof value === 'bigint')
+        return `${value}n`;
+
+    try {
+        return JSON.stringify(value) ?? String(value);
+    } catch {
+        return String(value);
+    }
+}
+
 export function createErrors(RootError: AnyRootErrorInstance) {
     return {
         InvalidArgumentError: class InvalidArgumentError extends RootError.named('InvalidArgumentError')<{
@@ -23,12 +37,16 @@ export function createErrors(RootError: AnyRootErrorInstance) {
                 );
             }
         },
-        TimeoutError: class TimeoutError extends RootError.named('TimeoutError') {},
+        TimeoutError: class TimeoutError extends RootError.named('TimeoutError') {
+            public override getMessage(): string {
+                return 'Operation timed out';
+            }
+        },
         RateLimitError: class RateLimitError extends RootError.named('RateLimitError')<{ retryAfterMs?: number; limit?: number; }> {
             public override getMessage(): string {
-                return 'Rate limit exceeded' + (
-                    this.context.retryAfterMs ? `, retry after ${this.context.retryAfterMs}ms` : ''
-                );
+                return 'Rate limit exceeded'
+                    + (this.context.limit !== undefined ? ` (limit: ${this.context.limit})` : '')
+                    + (this.context.retryAfterMs !== undefined ? `, retry after ${this.context.retryAfterMs}ms` : '');
             }
         },
         ValidationError: class ValidationError extends RootError.named('ValidationError')<{
@@ -37,9 +55,12 @@ export function createErrors(RootError: AnyRootErrorInstance) {
             public override getMessage(): string {
                 const first = this.context.issues[0];
                 const suffix = this.context.issues.length > 1 ? ` (+${this.context.issues.length - 1} more)` : '';
-                return first
+                if(!first)
+                    return 'Validation failed';
+
+                return first.path.length > 0
                     ? `Validation failed: ${first.path.join('.')} — ${first.message}${suffix}`
-                    : 'Validation failed';
+                    : `Validation failed: ${first.message}${suffix}`;
             }
         },
         NotImplementedError: class NotImplementedError extends RootError.named('NotImplementedError')<{ feature?: string; }> {
@@ -51,7 +72,7 @@ export function createErrors(RootError: AnyRootErrorInstance) {
         },
         ParseError: class ParseError extends RootError.named('ParseError')<{ input?: string; format?: string; }> {
             public override getMessage(): string {
-                return `Failed to parse ${this.context.format ? ' ' + this.context.format : ''}`;
+                return 'Failed to parse' + (this.context.format ? ` ${this.context.format}` : '');
             }
         },
         ExternalServiceError: class ExternalServiceError<TDetails extends Record<string, unknown> = {}> extends RootError.named('ExternalServiceError')<{
@@ -71,22 +92,26 @@ export function createErrors(RootError: AnyRootErrorInstance) {
         },
         ForbiddenError: class ForbiddenError extends RootError.named('ForbiddenError')<{ action?: string; resource?: string; }> {
             public override getMessage(): string {
-                return this.context.action && this.context.resource
-                    ? `Forbidden: cannot ${this.context.action} ${this.context.resource}`
+                const {action, resource} = this.context;
+                if(action)
+                    return `Forbidden: cannot ${action}` + (resource ? ` ${resource}` : '');
+
+                return resource
+                    ? `Forbidden: access to ${resource} denied`
                     : 'Forbidden';
             }
         },
         ConflictError: class ConflictError extends RootError.named('ConflictError')<{entity: string; field?: string; value?: unknown;}>{
             public override getMessage(): string {
                 return this.context.field
-                    ? `${this.context.entity} conflict on \'${this.context.field}\'${this.context.value ? ': ' + JSON.stringify(this.context.value) : ''}`
+                    ? `${this.context.entity} conflict on \'${this.context.field}\'${this.context.value !== undefined ? ': ' + formatValue(this.context.value) : ''}`
                     : `${this.context.entity} conflict`;
             }
         },
         NotFoundError: class NotFoundError extends RootError.named('NotFoundError')<{entity: string; field?: string; value?: unknown;}>{
             public override getMessage(): string {
                 return this.context.field
-                    ? `${this.context.entity} not found: ${this.context.field}${this.context.value ? ' = ' + JSON.stringify(this.context.value) : ''}`
+                    ? `${this.context.entity} not found: ${this.context.field}${this.context.value !== undefined ? ' = ' + formatValue(this.context.value) : ''}`
                     : `${this.context.entity} not found`;
             }
         },
