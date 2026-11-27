@@ -6,10 +6,10 @@ import {createRootError} from '@jsnw/errors';
 // We have to create root error first
 const RootError = createRootError(Symbol.for('my-root-error'));
 
-// Now we can implement our custom error
-export class MyCustomError extends RootError<{ greeting: 'hello' | 'bonjour'; }> {
-    public static override errorName = 'MyCustomError';
-
+// Now we can implement our custom error.
+// `named()` sets the error name (used for `name`, `code` and `isInstance`) - it survives minification,
+// unlike the class name
+export class MyCustomError extends RootError.named('MyCustomError')<{ greeting: 'hello' | 'bonjour'; }> {
     // Optionally, you can override getMessage method to specify the message that is returned by this error by default
     public override getMessage(): string {
         return `Custom greeting: ${this.context.greeting}`;
@@ -18,6 +18,9 @@ export class MyCustomError extends RootError<{ greeting: 'hello' | 'bonjour'; }>
 
 // ---
 throw new MyCustomError({context: {greeting: 'hello'}});
+
+// Custom errors can be extended further the same way
+export class MyFrenchError extends MyCustomError.named('MyFrenchError') {}
 ```
 
 ### How to create common errors

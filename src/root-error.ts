@@ -7,11 +7,11 @@ export type ErrorParams<T extends ErrorContext = {}> =
 
 export function createRootError(marker: symbol, name?: string) {
     class RootError<T extends ErrorContext = {}> extends Error {
-        public static errorName: string = 'RootError';
+        public static errorName: string = name ?? 'RootError';
         public readonly [marker] = true;
 
         public get name(): string {
-            return (this.constructor as typeof RootError).errorName ?? name ?? 'RootError';
+            return (this.constructor as typeof RootError).errorName;
         }
 
         public readonly message: string;
@@ -19,6 +19,19 @@ export function createRootError(marker: symbol, name?: string) {
         public readonly context: T;
         public readonly isRetryable: boolean;
         public readonly cause?: Error;
+
+        /**
+         * Returns an anonymous subclass of `this` with the given error name, meant to be extended:
+         * `class NotFoundError extends RootError.named('NotFoundError')<{ entity: string; }> {}`
+         */
+        public static named<TBase extends abstract new (...args: any[]) => any>(this: TBase, errorName: string): TBase {
+            const Named = class extends (this as unknown as typeof RootError) {
+                public static override errorName = errorName;
+            };
+            Object.defineProperty(Named, 'name', {value: errorName});
+
+            return Named as unknown as TBase;
+        }
 
         public static isInstance<T extends new (...args: any[]) => any>(this: T, error: unknown): error is InstanceType<T> {
             if(error instanceof this)
