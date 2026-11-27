@@ -9,7 +9,7 @@ const RootError = createRootError(Symbol.for('my-root-error'));
 // Now we can implement our custom error.
 // `named()` sets the error name (used for `name`, `code` and `isInstance`) - it survives minification,
 // unlike the class name
-export class MyCustomError extends RootError.named('MyCustomError')<{ greeting: 'hello' | 'bonjour'; }> {
+export class MyCustomError extends RootError.named('MyCustomError')<{greeting: 'hello' | 'bonjour'}> {
     // Optionally, you can override getMessage method to specify the message that is returned by this error by default
     public override getMessage(): string {
         return `Custom greeting: ${this.context.greeting}`;
@@ -31,7 +31,7 @@ and it can still be overridden per instance:
 ```typescript
 export class UpstreamError extends RootError.named('UpstreamError', {retryable: true}) {}
 
-new UpstreamError().isRetryable;                     // true
+new UpstreamError().isRetryable; // true
 new UpstreamError({isRetryable: false}).isRetryable; // false
 ```
 
@@ -42,7 +42,7 @@ new UpstreamError({isRetryable: false}).isRetryable; // false
 ```typescript
 try {
     await fetchUser(id);
-} catch(e) {
+} catch (e) {
     throw new MyErrors.ExternalServiceError({context: {service: 'users-api'}, cause: e});
 }
 ```
@@ -65,29 +65,32 @@ const errors = createErrors(RootError);
 
 export const AllMyErrors = {
     ...errors,
-    RootError
+    RootError,
 } as const;
 ```
 
 ### Currently available common errors
 
-| Error                            | Description                                                         | Context                                                               |
-|----------------------------------|---------------------------------------------------------------------|-----------------------------------------------------------------------|
-| `InvalidArgumentError`           | An argument passed to a function/method failed validation           | `{ argName: string; expected?: string; actual?: string; }`            |
-| `ConfigurationError`             | A required or invalid configuration value                           | `{ key: string; reason?: string; }`                                   |
-| `TimeoutError`                   | An operation exceeded its allotted time                             | no context                                                            |
-| `RateLimitError`                 | A rate limit was hit                                                | `{ retryAfterMs?: number; limit?: number; }`                          |
-| `ValidationError`                | Structured validation failed with one or more issues                | `{ issues: Array<{ path: (string \| number)[]; message: string; }> }` |
-| `NotImplementedError`            | A feature or code path is not yet implemented                       | `{ feature?: string; }`                                               |
-| `ParseError`                     | Parsing input in a given format failed                              | `{ input?: string; format?: string; }`                                |
-| `ExternalServiceError<TDetails>` | A call to an external service failed                                | `{ service: string; operation?: string; details?: TDetails; }`        |
-| `UnauthorizedError`              | The caller is not authenticated                                     | no context                                                            |
-| `ForbiddenError`                 | The caller is authenticated but not allowed to perform the action   | `{ action?: string; resource?: string; }`                             |
-| `ConflictError`                  | The operation conflicts with existing state (e.g. a duplicate)      | `{ entity: string; field?: string; value?: unknown; }`                |
-| `NotFoundError`                  | An entity could not be found (optionally by a specific field/value) | `{ entity: string; field?: string; value?: unknown; }`                |
-| `CancelledError`                 | An operation was cancelled (e.g. aborted by the caller)             | `{ reason?: string; }`                                                |
+| Error                            | Description                                                         | Context                                                                                        |
+| -------------------------------- | ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `InvalidArgumentError`           | An argument passed to a function/method failed validation           | `{ argName: string; expected?: string; actual?: string; }`                                     |
+| `ConfigurationError`             | A required or invalid configuration value                           | `{ key: string; reason?: string; }`                                                            |
+| `TimeoutError`                   | An operation exceeded its allotted time                             | `{ operation?: string; timeoutMs?: number; }`                                                  |
+| `RateLimitError`                 | A rate limit was hit                                                | `{ retryAfterMs?: number; limit?: number; scope?: string; }`                                   |
+| `ValidationError`                | Structured validation failed with one or more issues                | `{ issues: ValidationIssue[]; }` (see below)                                                   |
+| `NotImplementedError`            | A feature or code path is not yet implemented                       | `{ feature?: string; }`                                                                        |
+| `ParseError`                     | Parsing input in a given format failed                              | `{ input?: string; format?: string; position?: number \| { line: number; column: number; }; }` |
+| `ExternalServiceError<TDetails>` | A call to an external service failed                                | `{ service: string; operation?: string; statusCode?: number; details?: TDetails; }`            |
+| `UnauthorizedError`              | The caller is not authenticated                                     | `{ reason?: string; }`                                                                         |
+| `ForbiddenError`                 | The caller is authenticated but not allowed to perform the action   | `{ action?: string; resource?: string; }`                                                      |
+| `ConflictError`                  | The operation conflicts with existing state (e.g. a duplicate)      | `{ entity: string; field?: string; value?: unknown; }`                                         |
+| `NotFoundError`                  | An entity could not be found (optionally by a specific field/value) | `{ entity: string; field?: string; value?: unknown; }`                                         |
+| `CancelledError`                 | An operation was cancelled (e.g. aborted by the caller)             | `{ reason?: string; }`                                                                         |
 
 Each of these implements `getMessage()`, so `err.message` is already a readable string built
 from error `context` - no need to format it yourself.
+
+`ValidationIssue` is exported as a type: `{ path: PropertyKey[]; message: string; code?: string; }`.
+It is compatible with issues produced by common schema libraries (e.g. zod), so they can be passed as is.
 
 `TimeoutError`, `RateLimitError` and `ExternalServiceError` are retryable by default (`isRetryable: true`).

@@ -4,6 +4,6 @@ export {
     type ErrorContext,
     type ErrorParams,
     type NamedErrorOptions,
-    type SerializedError
+    type SerializedError,
 } from './root-error';
-export {createErrors} from './create-errors';
+export {createErrors, type ValidationIssue} from './create-errors';
