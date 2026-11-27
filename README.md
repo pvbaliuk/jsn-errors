@@ -23,6 +23,34 @@ throw new MyCustomError({context: {greeting: 'hello'}});
 export class MyFrenchError extends MyCustomError.named('MyFrenchError') {}
 ```
 
+### Retryable errors
+
+`isRetryable` defaults to `false`. A class can change the default via `named()` options - subclasses inherit it,
+and it can still be overridden per instance:
+
+```typescript
+export class UpstreamError extends RootError.named('UpstreamError', {retryable: true}) {}
+
+new UpstreamError().isRetryable;                     // true
+new UpstreamError({isRetryable: false}).isRetryable; // false
+```
+
+### Cause and serialization
+
+`cause` accepts anything (`unknown`), so a value caught in `catch (e)` can be passed as is:
+
+```typescript
+try {
+    await fetchUser(id);
+} catch(e) {
+    throw new MyErrors.ExternalServiceError({context: {service: 'users-api'}, cause: e});
+}
+```
+
+`toJSON()` makes errors usable with `JSON.stringify` and loggers. It returns
+`{ name, message, code, context, isRetryable, cause }`, where the `cause` chain is serialized recursively
+(native `Error` causes become `{ name, message, code? }`). `stack` is intentionally not included.
+
 ### How to create common errors
 
 ```typescript
@@ -60,4 +88,6 @@ export const AllMyErrors = {
 | `CancelledError`                 | An operation was cancelled (e.g. aborted by the caller)             | `{ reason?: string; }`                                                |
 
 Each of these implements `getMessage()`, so `err.message` is already a readable string built
-from error `context` - no need to format it yourself 
+from error `context` - no need to format it yourself.
+
+`TimeoutError`, `RateLimitError` and `ExternalServiceError` are retryable by default (`isRetryable: true`).

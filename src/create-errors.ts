@@ -37,12 +37,12 @@ export function createErrors(RootError: AnyRootErrorInstance) {
                 );
             }
         },
-        TimeoutError: class TimeoutError extends RootError.named('TimeoutError') {
+        TimeoutError: class TimeoutError extends RootError.named('TimeoutError', {retryable: true}) {
             public override getMessage(): string {
                 return 'Operation timed out';
             }
         },
-        RateLimitError: class RateLimitError extends RootError.named('RateLimitError')<{ retryAfterMs?: number; limit?: number; }> {
+        RateLimitError: class RateLimitError extends RootError.named('RateLimitError', {retryable: true})<{ retryAfterMs?: number; limit?: number; }> {
             public override getMessage(): string {
                 return 'Rate limit exceeded'
                     + (this.context.limit !== undefined ? ` (limit: ${this.context.limit})` : '')
@@ -75,7 +75,7 @@ export function createErrors(RootError: AnyRootErrorInstance) {
                 return 'Failed to parse' + (this.context.format ? ` ${this.context.format}` : '');
             }
         },
-        ExternalServiceError: class ExternalServiceError<TDetails extends Record<string, unknown> = {}> extends RootError.named('ExternalServiceError')<{
+        ExternalServiceError: class ExternalServiceError<TDetails extends Record<string, unknown> = {}> extends RootError.named('ExternalServiceError', {retryable: true})<{
             service: string;
             operation?: string;
             details?: TDetails;

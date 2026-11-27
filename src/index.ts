@@ -1,2 +1,9 @@
-export {createRootError, type AnyRootErrorInstance, type ErrorContext, type ErrorParams} from './root-error';
+export {
+    createRootError,
+    type AnyRootErrorInstance,
+    type ErrorContext,
+    type ErrorParams,
+    type NamedErrorOptions,
+    type SerializedError
+} from './root-error';
 export {createErrors} from './create-errors';
