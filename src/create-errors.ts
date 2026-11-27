@@ -1,18 +1,5 @@
 import {type AnyRootErrorInstance} from './root-error';
-
-/**
- * Formats an arbitrary value for an error message. Never throws (unlike `JSON.stringify` on bigint / circular values)
- */
-function formatValue(value: unknown): string {
-    if(typeof value === 'bigint')
-        return `${value}n`;
-
-    try {
-        return JSON.stringify(value) ?? String(value);
-    } catch {
-        return String(value);
-    }
-}
+import {formatValue} from './utils';
 
 export function createErrors(RootError: AnyRootErrorInstance) {
     return {
